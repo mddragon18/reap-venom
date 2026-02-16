@@ -1,0 +1,16 @@
+[package]
+name = "reap-parser"
+version.workspace = true
+edition.workspace = true
+description = "Solidity and smart contract parsing for reap-venom"
+
+[dependencies]
+tree-sitter.workspace = true
+tree-sitter-solidity.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+reap-core.workspace = true

@@ -1,0 +1,17 @@
+[package]
+name = "reap-tui"
+version.workspace = true
+edition.workspace = true
+description = "Terminal UI for reap-venom"
+
+[dependencies]
+tokio.workspace = true
+ratatui.workspace = true
+crossterm.workspace = true
+tui-textarea.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+
+reap-core.workspace = true
+reap-llm.workspace = true
+reap-store.workspace = true

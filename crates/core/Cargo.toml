@@ -1,0 +1,19 @@
+[package]
+name = "reap-core"
+version.workspace = true
+edition.workspace = true
+description = "Core types and utilities for reap-venom"
+
+[dependencies]
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+figment.workspace = true
+directories.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+secrecy.workspace = true

@@ -1,0 +1,122 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["reap-venom contributors"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/reap-venom/reap-venom"
+homepage = "https://github.com/reap-venom/reap-venom"
+description = "AI-powered security CLI for auditing Solidity smart contracts"
+keywords = ["security", "solidity", "audit", "smart-contracts", "ai"]
+categories = ["command-line-utilities", "development-tools"]
+
+[workspace.dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+async-trait = "0.1"
+futures = "0.3"
+
+# CLI
+clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
+
+# TUI
+ratatui = "0.30"
+crossterm = "0.28"
+tui-textarea = "0.7"
+
+# LLM
+async-openai = "0.27"
+reqwest = { version = "0.12", features = ["json", "stream"] }
+
+# Parsing
+tree-sitter = "0.25"
+tree-sitter-solidity = "1.2"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+# Error handling
+anyhow = "1"
+thiserror = "2"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Config
+figment = { version = "0.10", features = ["toml", "env"] }
+directories = "6"
+
+# Utilities
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+secrecy = "0.10"
+colored = "3"
+walkdir = "2"
+
+# Internal crates
+reap-core = { path = "crates/core" }
+reap-llm = { path = "crates/llm" }
+reap-parser = { path = "crates/parser" }
+reap-tools = { path = "crates/tools" }
+reap-tui = { path = "crates/tui" }
+reap-store = { path = "crates/store" }
+reap-orchestrator = { path = "crates/orchestrator" }
+
+[package]
+name = "reap-venom"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+
+[[bin]]
+name = "reap"
+path = "src/main.rs"
+
+[dependencies]
+# Workspace deps
+tokio.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+figment.workspace = true
+directories.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+colored.workspace = true
+chrono.workspace = true
+ratatui.workspace = true
+crossterm.workspace = true
+walkdir.workspace = true
+
+# Internal crates
+reap-core.workspace = true
+reap-llm.workspace = true
+reap-parser.workspace = true
+reap-tools.workspace = true
+reap-tui.workspace = true
+reap-store.workspace = true
+reap-orchestrator.workspace = true
+
+uuid.workspace = true
+secrecy.workspace = true
+
+[dev-dependencies]
+assert_cmd = "2"
+predicates = "3"
+tempfile = "3"

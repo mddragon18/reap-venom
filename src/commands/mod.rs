@@ -1,0 +1,9 @@
+pub mod init;
+pub mod scan;
+pub mod chat;
+pub mod analyze;
+pub mod poc;
+pub mod report;
+pub mod tui;
+pub mod doctor;
+pub mod auth;

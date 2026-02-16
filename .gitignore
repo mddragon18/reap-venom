@@ -1,0 +1,27 @@
+# Build
+/target
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Internal planning docs (keep local, not in repo)
+.future.md
+plan.md
+geminiPlan.md
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS
+Thumbs.db
+
+# Test artifacts
+.reap/

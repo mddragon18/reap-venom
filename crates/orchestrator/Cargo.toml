@@ -1,0 +1,23 @@
+[package]
+name = "reap-orchestrator"
+version.workspace = true
+edition.workspace = true
+description = "Pipeline orchestration and stage management for reap-venom"
+
+[dependencies]
+tokio.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+walkdir.workspace = true
+
+reap-core.workspace = true
+reap-store.workspace = true
+reap-tools.workspace = true
+reap-parser.workspace = true
+reap-llm.workspace = true
