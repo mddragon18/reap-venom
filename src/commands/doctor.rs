@@ -1,14 +1,14 @@
 use colored::Colorize;
-use reap_tools::{ToolRunner, Slither, Aderyn};
+use reap_tools::{Aderyn, Slither, ToolRunner};
 use std::path::PathBuf;
 
 pub async fn run() -> anyhow::Result<()> {
     println!("{}", "reap-venom Doctor".green().bold());
     println!("{}", "Checking your setup...".cyan());
     println!();
-    
+
     let mut all_good = true;
-    
+
     // Check API keys
     print!("LLM Provider: ");
     let (provider, env_var) = check_api_keys();
@@ -20,12 +20,12 @@ pub async fn run() -> anyhow::Result<()> {
         println!("  Free options: groq, gemini, cerebras, sambanova");
         all_good = false;
     }
-    
+
     // Check Slither - try common locations
     print!("Slither: ");
     let slither_paths = get_slither_paths();
     let mut slither_found = false;
-    
+
     for path in &slither_paths {
         let slither = Slither::with_path(path.clone());
         if slither.is_available().await {
@@ -34,7 +34,7 @@ pub async fn run() -> anyhow::Result<()> {
             break;
         }
     }
-    
+
     if !slither_found {
         // Try default PATH
         let slither = Slither::new();
@@ -46,7 +46,7 @@ pub async fn run() -> anyhow::Result<()> {
             println!("  Or set path in config: slither_path = \"/path/to/slither\"");
         }
     }
-    
+
     // Check Aderyn
     print!("Aderyn: ");
     let aderyn = Aderyn::new();
@@ -56,7 +56,7 @@ pub async fn run() -> anyhow::Result<()> {
         println!("{}", "not found".yellow());
         println!("  Install with: cargo install aderyn");
     }
-    
+
     // Check Foundry
     print!("Foundry: ");
     if which_exists("forge").await {
@@ -65,7 +65,7 @@ pub async fn run() -> anyhow::Result<()> {
         println!("{}", "not found".yellow());
         println!("  Install with: curl -L https://foundry.paradigm.xyz | bash");
     }
-    
+
     // Config file
     print!("Config: ");
     let config_path = reap_core::Config::config_path();
@@ -75,14 +75,14 @@ pub async fn run() -> anyhow::Result<()> {
         println!("{}", "not found".yellow());
         println!("  Run: reap init");
     }
-    
+
     println!();
     if all_good {
         println!("{}", "All systems go!".green().bold());
     } else {
         println!("{}", "Some issues found. See above for fixes.".yellow());
     }
-    
+
     Ok(())
 }
 
@@ -118,12 +118,12 @@ fn check_api_keys() -> (Option<&'static str>, Option<&'static str>) {
         ("ANTHROPIC_API_KEY", "anthropic"),
         ("REAP_API_KEY", "custom"),
     ];
-    
+
     for (env_var, provider) in providers {
         if std::env::var(env_var).is_ok() {
             return (Some(provider), Some(env_var));
         }
     }
-    
+
     (None, None)
 }

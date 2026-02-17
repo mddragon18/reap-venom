@@ -1,13 +1,13 @@
 //! reap-tools: Security tool integrations for reap-venom
 
+mod aderyn;
+mod foundry;
+mod mythril;
 mod runner;
 mod slither;
-mod aderyn;
-mod mythril;
-mod foundry;
 
-pub use runner::{ToolRunner, ToolOutput, run_command, command_exists};
-pub use slither::{Slither, SlitherResult};
 pub use aderyn::{Aderyn, AderynResult};
+pub use foundry::{ForgeRunSummary, ForgeTestDetail, Foundry};
 pub use mythril::{Mythril, MythrilResult};
-pub use foundry::{Foundry, ForgeRunSummary, ForgeTestDetail};
+pub use runner::{ToolOutput, ToolRunner, command_exists, run_command};
+pub use slither::{Slither, SlitherResult};

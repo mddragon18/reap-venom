@@ -1,11 +1,11 @@
-use std::io::{Write, BufRead};
-use directories::ProjectDirs;
 use colored::Colorize;
+use directories::ProjectDirs;
+use std::io::{BufRead, Write};
 
 pub async fn run(api_key: Option<String>) -> anyhow::Result<()> {
     println!("{}", "Initializing reap-venom...".green().bold());
     println!();
-    
+
     // Create config directory
     let config_path = if let Some(proj_dirs) = ProjectDirs::from("io", "reap-venom", "reap") {
         let config_dir = proj_dirs.config_dir();
@@ -17,11 +17,19 @@ pub async fn run(api_key: Option<String>) -> anyhow::Result<()> {
         std::fs::create_dir_all(&config_dir)?;
         config_dir.join("config.toml")
     };
-    
+
     // Show free provider options
-    println!("{}", "FREE LLM Providers (no credit card required):".cyan().bold());
+    println!(
+        "{}",
+        "FREE LLM Providers (no credit card required):"
+            .cyan()
+            .bold()
+    );
     println!();
-    println!("  {} - Fastest inference, 14,400 req/day free", "1. Groq".green());
+    println!(
+        "  {} - Fastest inference, 14,400 req/day free",
+        "1. Groq".green()
+    );
     println!("      Signup: https://console.groq.com");
     println!();
     println!("  {} - Google AI, 60 req/min free", "2. Gemini".green());
@@ -41,20 +49,23 @@ pub async fn run(api_key: Option<String>) -> anyhow::Result<()> {
     println!();
     println!("  {} - Requires payment", "7. OpenAI".yellow());
     println!();
-    println!("  {} - GitHub login via 'reap auth' (Copilot fallback)", "8. GitHub Copilot".green());
+    println!(
+        "  {} - GitHub login via 'reap auth' (Copilot fallback)",
+        "8. GitHub Copilot".green()
+    );
     println!();
-    
+
     // Get provider selection
-    let provider = if api_key.is_some() {
+    let provider = if let Some(key) = &api_key {
         // If API key provided, try to detect provider
-        detect_provider(api_key.as_ref().unwrap())
+        detect_provider(key)
     } else {
         print!("{}", "Select provider (1-8) [1]: ".cyan());
         std::io::stdout().flush()?;
         let mut input = String::new();
         std::io::stdin().lock().read_line(&mut input)?;
         let input = input.trim();
-        
+
         match input {
             "" | "1" => "groq",
             "2" => "gemini",
@@ -66,7 +77,10 @@ pub async fn run(api_key: Option<String>) -> anyhow::Result<()> {
             "8" => {
                 // Redirect to reap auth for GitHub Copilot
                 println!();
-                println!("{}", "  GitHub Copilot uses 'reap auth' for authentication.".cyan());
+                println!(
+                    "{}",
+                    "  GitHub Copilot uses 'reap auth' for authentication.".cyan()
+                );
                 println!("  Run: {}", "reap auth".green().bold());
                 println!();
                 println!("  Then add to your config.toml:");
@@ -76,11 +90,12 @@ pub async fn run(api_key: Option<String>) -> anyhow::Result<()> {
                 return Ok(());
             }
             _ => "groq",
-        }.to_string()
+        }
+        .to_string()
     };
-    
+
     let (env_var, default_model, signup_url) = get_provider_info(&provider);
-    
+
     // Get API key
     let api_key = if let Some(key) = api_key {
         key
@@ -93,9 +108,10 @@ pub async fn run(api_key: Option<String>) -> anyhow::Result<()> {
         std::io::stdin().lock().read_line(&mut key)?;
         key.trim().to_string()
     };
-    
+
     // Write config file
-    let config_content = format!(r#"# reap-venom configuration
+    let config_content = format!(
+        r#"# reap-venom configuration
 # Free providers: groq, gemini, cerebras, sambanova, together, openrouter
 
 [llm]
@@ -114,16 +130,20 @@ temperature = 0.1
 format = "text"
 colors = true
 verbosity = 1
-"#);
-    
+"#
+    );
+
     std::fs::write(&config_path, config_content)?;
-    
+
     // Print instructions
     println!();
     println!("{}", "Configuration saved!".green().bold());
     println!("Config file: {}", config_path.display().to_string().cyan());
     println!();
-    println!("{}", "Add this to your shell profile (~/.bashrc, ~/.zshrc):".yellow());
+    println!(
+        "{}",
+        "Add this to your shell profile (~/.bashrc, ~/.zshrc):".yellow()
+    );
     println!();
     println!("  export {}=\"{}\"", env_var, api_key);
     println!();
@@ -133,21 +153,24 @@ verbosity = 1
     println!();
     println!("Then run: {}", "reap doctor".cyan());
     println!();
-    
+
     // Optionally set it for this session
-    print!("{}", "Set environment variable now for this session? (Y/n): ".cyan());
+    print!(
+        "{}",
+        "Set environment variable now for this session? (Y/n): ".cyan()
+    );
     std::io::stdout().flush()?;
     let mut confirm = String::new();
     std::io::stdin().lock().read_line(&mut confirm)?;
-    
+
     if confirm.trim().to_lowercase() != "n" {
         // SAFETY: We're setting an env var in a single-threaded context during init
-        unsafe { std::env::set_var(&env_var, &api_key) };
+        unsafe { std::env::set_var(env_var, &api_key) };
         println!();
         println!("{} {} is set for this session", "Done!".green(), env_var);
         println!("You can now use: {}", "reap chat".cyan());
     }
-    
+
     Ok(())
 }
 
@@ -156,23 +179,50 @@ fn detect_provider(api_key: &str) -> String {
         "anthropic".to_string()
     } else if api_key.starts_with("sk-") {
         "openai".to_string()
-    } else if api_key.starts_with("gsk_") {
-        "groq".to_string()
     } else {
-        "groq".to_string() // Default to free provider
+        // Default to groq for any other format (including gsk_ prefix)
+        "groq".to_string()
     }
 }
 
 fn get_provider_info(provider: &str) -> (&'static str, &'static str, &'static str) {
     match provider {
-        "groq" => ("GROQ_API_KEY", "llama-3.3-70b-versatile", "https://console.groq.com"),
-        "gemini" | "google" => ("GEMINI_API_KEY", "gemini-2.0-flash", "https://aistudio.google.com/apikey"),
-        "cerebras" => ("CEREBRAS_API_KEY", "llama-3.3-70b", "https://cloud.cerebras.ai"),
-        "sambanova" => ("SAMBANOVA_API_KEY", "Meta-Llama-3.1-405B-Instruct", "https://cloud.sambanova.ai"),
-        "together" => ("TOGETHER_API_KEY", "meta-llama/Llama-3.3-70B-Instruct-Turbo", "https://together.ai"),
-        "openrouter" => ("OPENROUTER_API_KEY", "meta-llama/llama-3.3-70b-instruct:free", "https://openrouter.ai"),
+        "groq" => (
+            "GROQ_API_KEY",
+            "llama-3.3-70b-versatile",
+            "https://console.groq.com",
+        ),
+        "gemini" | "google" => (
+            "GEMINI_API_KEY",
+            "gemini-2.0-flash",
+            "https://aistudio.google.com/apikey",
+        ),
+        "cerebras" => (
+            "CEREBRAS_API_KEY",
+            "llama-3.3-70b",
+            "https://cloud.cerebras.ai",
+        ),
+        "sambanova" => (
+            "SAMBANOVA_API_KEY",
+            "Meta-Llama-3.1-405B-Instruct",
+            "https://cloud.sambanova.ai",
+        ),
+        "together" => (
+            "TOGETHER_API_KEY",
+            "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+            "https://together.ai",
+        ),
+        "openrouter" => (
+            "OPENROUTER_API_KEY",
+            "meta-llama/llama-3.3-70b-instruct:free",
+            "https://openrouter.ai",
+        ),
         "openai" => ("OPENAI_API_KEY", "gpt-4o", "https://platform.openai.com"),
-        "anthropic" => ("ANTHROPIC_API_KEY", "claude-3-5-sonnet-20241022", "https://console.anthropic.com"),
+        "anthropic" => (
+            "ANTHROPIC_API_KEY",
+            "claude-3-5-sonnet-20241022",
+            "https://console.anthropic.com",
+        ),
         _ => ("REAP_API_KEY", "default", ""),
     }
 }

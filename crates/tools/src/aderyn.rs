@@ -1,9 +1,9 @@
 use async_trait::async_trait;
-use std::path::{Path, PathBuf};
+use reap_core::{Finding, FindingSource, Severity};
 use serde::{Deserialize, Serialize};
-use reap_core::{Finding, Severity, FindingSource};
+use std::path::{Path, PathBuf};
 
-use crate::runner::{ToolRunner, ToolOutput, run_command, command_exists};
+use crate::runner::{ToolOutput, ToolRunner, command_exists, run_command};
 
 /// Aderyn static analyzer integration
 pub struct Aderyn {
@@ -67,47 +67,53 @@ impl Aderyn {
             binary_path: PathBuf::from("aderyn"),
         }
     }
-    
+
     pub fn with_path(path: PathBuf) -> Self {
         Self { binary_path: path }
     }
-    
+
     fn parse_output(&self, stdout: &str) -> Vec<Finding> {
         let result: Result<AderynResult, _> = serde_json::from_str(stdout);
-        
+
         match result {
             Ok(aderyn_result) => {
                 let mut findings = Vec::new();
-                
+
                 // High severity issues
                 for issue in aderyn_result.high_issues.issues {
                     findings.extend(self.issue_to_findings(issue, Severity::High));
                 }
-                
+
                 // Low severity issues
                 for issue in aderyn_result.low_issues.issues {
                     findings.extend(self.issue_to_findings(issue, Severity::Low));
                 }
-                
+
                 findings
             }
             Err(_) => Vec::new(),
         }
     }
-    
+
     fn issue_to_findings(&self, issue: AderynIssue, severity: Severity) -> Vec<Finding> {
-        issue.instances.into_iter().map(|instance| {
-            Finding::new(
-                &issue.title,
-                &issue.description,
-                severity,
-                FindingSource::Aderyn { rule: issue.detector_name.clone() },
-                PathBuf::from(&instance.contract_path),
-            )
-            .at_line(instance.line_no)
-            .with_snippet(instance.src.unwrap_or_default())
-            .with_confidence(0.85)
-        }).collect()
+        issue
+            .instances
+            .into_iter()
+            .map(|instance| {
+                Finding::new(
+                    &issue.title,
+                    &issue.description,
+                    severity,
+                    FindingSource::Aderyn {
+                        rule: issue.detector_name.clone(),
+                    },
+                    PathBuf::from(&instance.contract_path),
+                )
+                .at_line(instance.line_no)
+                .with_snippet(instance.src.unwrap_or_default())
+                .with_confidence(0.85)
+            })
+            .collect()
     }
 }
 
@@ -122,11 +128,11 @@ impl ToolRunner for Aderyn {
     fn name(&self) -> &str {
         "aderyn"
     }
-    
+
     async fn is_available(&self) -> bool {
         command_exists(self.binary_path.to_str().unwrap_or("aderyn")).await
     }
-    
+
     async fn run(&self, project_path: &Path) -> anyhow::Result<ToolOutput> {
         // Aderyn outputs to a file by default; use a temp JSON file and read it back
         let out_file = project_path.join(".reap-aderyn-report.json");
@@ -137,7 +143,8 @@ impl ToolRunner for Aderyn {
             self.binary_path.to_str().unwrap_or("aderyn"),
             &["-o", out_str, "--skip-build", "."],
             project_path,
-        ).await?;
+        )
+        .await?;
 
         // If Aderyn crashed due to an unsupported EVM version in foundry.toml,
         // retry with FOUNDRY_EVM_VERSION=cancun to override the problematic config.
@@ -145,14 +152,13 @@ impl ToolRunner for Aderyn {
             && (stderr.contains("Unknown evm version") || stderr.contains("foundry config error"))
             && !out_file.exists()
         {
-            let output = tokio::process::Command::new(
-                self.binary_path.to_str().unwrap_or("aderyn"),
-            )
-            .args(&["-o", out_str, "--skip-build", "."])
-            .current_dir(project_path)
-            .env("FOUNDRY_EVM_VERSION", "cancun")
-            .output()
-            .await?;
+            let output =
+                tokio::process::Command::new(self.binary_path.to_str().unwrap_or("aderyn"))
+                    .args(["-o", out_str, "--skip-build", "."])
+                    .current_dir(project_path)
+                    .env("FOUNDRY_EVM_VERSION", "cancun")
+                    .output()
+                    .await?;
 
             (
                 // Aderyn may still exit non-zero (e.g. version-parse bug at the end)
@@ -180,7 +186,7 @@ impl ToolRunner for Aderyn {
             findings,
         })
     }
-    
+
     async fn run_file(&self, file_path: &Path) -> anyhow::Result<ToolOutput> {
         let parent = file_path.parent().unwrap_or(Path::new("."));
         let out_file = parent.join(".reap-aderyn-report.json");
@@ -188,23 +194,33 @@ impl ToolRunner for Aderyn {
 
         let (success, _stdout, stderr) = run_command(
             self.binary_path.to_str().unwrap_or("aderyn"),
-            &["-o", out_str, "--skip-build", file_path.to_str().unwrap_or(".")],
+            &[
+                "-o",
+                out_str,
+                "--skip-build",
+                file_path.to_str().unwrap_or("."),
+            ],
             parent,
-        ).await?;
+        )
+        .await?;
 
         // Retry with EVM version override if needed
         let (success, stderr) = if !success
             && (stderr.contains("Unknown evm version") || stderr.contains("foundry config error"))
             && !out_file.exists()
         {
-            let output = tokio::process::Command::new(
-                self.binary_path.to_str().unwrap_or("aderyn"),
-            )
-            .args(&["-o", out_str, "--skip-build", file_path.to_str().unwrap_or(".")])
-            .current_dir(parent)
-            .env("FOUNDRY_EVM_VERSION", "cancun")
-            .output()
-            .await?;
+            let output =
+                tokio::process::Command::new(self.binary_path.to_str().unwrap_or("aderyn"))
+                    .args([
+                        "-o",
+                        out_str,
+                        "--skip-build",
+                        file_path.to_str().unwrap_or("."),
+                    ])
+                    .current_dir(parent)
+                    .env("FOUNDRY_EVM_VERSION", "cancun")
+                    .output()
+                    .await?;
 
             (
                 output.status.success(),

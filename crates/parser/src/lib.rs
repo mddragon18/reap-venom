@@ -1,7 +1,7 @@
 //! reap-parser: Solidity parsing and analysis for reap-venom
 
-mod solidity;
 mod analyzer;
+mod solidity;
 
-pub use solidity::{SolidityParser, ParsedContract};
-pub use analyzer::{ContractAnalyzer, AnalysisResult};
+pub use analyzer::{AnalysisResult, ContractAnalyzer};
+pub use solidity::{ParsedContract, SolidityParser};

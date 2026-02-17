@@ -3,7 +3,7 @@
 //! Provides `AgentSpec` (what the agent does) and `AgentRunner` (executes agents
 //! with budget tracking, tool calling, and self-correction).
 
-use serde::{de::DeserializeOwned, Serialize};
+use serde::{Serialize, de::DeserializeOwned};
 
 use crate::{
     budget::BudgetManager,
@@ -130,7 +130,8 @@ impl<'a> AgentRunner<'a> {
         history.add_user(user_message);
 
         let max_iters = spec.max_iterations;
-        let agent_call_limit = spec.max_calls
+        let agent_call_limit = spec
+            .max_calls
             .unwrap_or(self.budget.config().max_per_agent_calls);
         let mut agent_calls = 0usize;
         let mut tool_calls_log: Vec<String> = Vec::new();
@@ -151,7 +152,9 @@ impl<'a> AgentRunner<'a> {
             }
 
             // Estimate tokens (rough: 4 chars per token)
-            let estimated_tokens = history.messages().iter()
+            let estimated_tokens = history
+                .messages()
+                .iter()
                 .map(|m| m.content.len() / 4)
                 .sum::<usize>()
                 .max(100);
@@ -304,10 +307,7 @@ pub enum AgentError {
         attempts: usize,
     },
     /// Max tool-calling iterations reached
-    MaxIterations {
-        agent: String,
-        iterations: usize,
-    },
+    MaxIterations { agent: String, iterations: usize },
 }
 
 impl std::fmt::Display for AgentError {
@@ -315,8 +315,14 @@ impl std::fmt::Display for AgentError {
         match self {
             Self::Provider(e) => write!(f, "LLM provider error: {}", e),
             Self::BudgetExhausted(e) => write!(f, "Budget exhausted: {}", e),
-            Self::SchemaParse { message, attempts, .. } => {
-                write!(f, "Schema parse failed after {} attempts: {}", attempts, message)
+            Self::SchemaParse {
+                message, attempts, ..
+            } => {
+                write!(
+                    f,
+                    "Schema parse failed after {} attempts: {}",
+                    attempts, message
+                )
             }
             Self::MaxIterations { agent, iterations } => {
                 write!(f, "Agent '{}' hit max iterations ({})", agent, iterations)

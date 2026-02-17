@@ -5,12 +5,12 @@
 //! - Executor: Runs stages with caching, resumability, and artifact storage
 //! - Stage handlers for each pipeline stage
 
-mod pipeline;
 mod executor;
-mod stages;
 mod normalize;
+mod pipeline;
+mod stages;
 
+pub use executor::{ExecutorConfig, PipelineBuilder, PipelineExecutor};
+pub use normalize::{FindingCluster, dedupe_findings, normalize_findings};
 pub use pipeline::{Pipeline, PipelineMode};
-pub use executor::{PipelineExecutor, ExecutorConfig, PipelineBuilder};
 pub use stages::{Stage, StageContext, StageResult};
-pub use normalize::{normalize_findings, dedupe_findings, FindingCluster};

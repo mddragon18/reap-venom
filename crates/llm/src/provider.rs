@@ -1,11 +1,11 @@
 use async_trait::async_trait;
 use futures::Stream;
-use std::pin::Pin;
 use secrecy::SecretString;
+use std::pin::Pin;
 
-use crate::message::{Message, ChatHistory};
-use crate::tools::ToolDefinition;
+use crate::message::{ChatHistory, Message};
 use crate::tool_calling::ToolResponse;
+use crate::tools::ToolDefinition;
 
 /// Configuration for an LLM provider
 #[derive(Debug, Clone)]
@@ -35,16 +35,16 @@ pub type TextStream = Pin<Box<dyn Stream<Item = Result<String, anyhow::Error>> +
 pub trait LLMProvider: Send + Sync {
     /// Get provider name
     fn name(&self) -> &str;
-    
+
     /// Complete a chat conversation
     async fn complete(&self, history: &ChatHistory) -> anyhow::Result<Message>;
-    
+
     /// Stream a chat completion
     async fn stream(&self, history: &ChatHistory) -> anyhow::Result<TextStream>;
-    
+
     /// Check if provider is configured and ready
     fn is_ready(&self) -> bool;
-    
+
     /// Get the current model name
     fn model(&self) -> &str;
 
@@ -141,7 +141,7 @@ pub fn create_provider(config: &reap_core::Config) -> anyhow::Result<Box<dyn LLM
     } else {
         Some(config.llm.model.clone())
     };
-    
+
     // Copilot uses a different auth flow — no simple API key
     if config.llm.provider.to_lowercase() == "copilot" {
         return create_copilot_provider(model);
@@ -149,41 +149,41 @@ pub fn create_provider(config: &reap_core::Config) -> anyhow::Result<Box<dyn LLM
 
     // Try to get API key from config or environment based on provider
     let api_key = get_api_key(&config.llm.provider, config.llm.api_key.clone())?;
-    
+
     // Use HttpProvider for all providers - it's more flexible with response parsing
     let provider: Box<dyn LLMProvider> = match config.llm.provider.to_lowercase().as_str() {
-        "openai" => {
-            Box::new(crate::http_provider::HttpProvider::openai(api_key, model))
-        }
-        "groq" => {
-            Box::new(crate::http_provider::HttpProvider::groq(api_key, model))
-        }
-        "gemini" | "google" => {
-            Box::new(crate::http_provider::HttpProvider::gemini(api_key, model))
-        }
-        "together" => {
-            Box::new(crate::http_provider::HttpProvider::together(api_key, model))
-        }
-        "openrouter" => {
-            Box::new(crate::http_provider::HttpProvider::openrouter(api_key, model))
-        }
-        "cerebras" => {
-            Box::new(crate::http_provider::HttpProvider::cerebras(api_key, model))
-        }
-        "sambanova" => {
-            Box::new(crate::http_provider::HttpProvider::sambanova(api_key, model))
-        }
+        "openai" => Box::new(crate::http_provider::HttpProvider::openai(api_key, model)),
+        "groq" => Box::new(crate::http_provider::HttpProvider::groq(api_key, model)),
+        "gemini" | "google" => Box::new(crate::http_provider::HttpProvider::gemini(api_key, model)),
+        "together" => Box::new(crate::http_provider::HttpProvider::together(api_key, model)),
+        "openrouter" => Box::new(crate::http_provider::HttpProvider::openrouter(
+            api_key, model,
+        )),
+        "cerebras" => Box::new(crate::http_provider::HttpProvider::cerebras(api_key, model)),
+        "sambanova" => Box::new(crate::http_provider::HttpProvider::sambanova(
+            api_key, model,
+        )),
         "custom" => {
-            let api_base = config.llm.api_base.clone()
-                .ok_or_else(|| anyhow::anyhow!("Custom provider requires api_base in config"))?;
-            let model = model.ok_or_else(|| anyhow::anyhow!("Custom provider requires model in config"))?;
-            Box::new(crate::http_provider::HttpProvider::custom(api_key, api_base, model, "custom"))
+            let api_base =
+                config.llm.api_base.clone().ok_or_else(|| {
+                    anyhow::anyhow!("Custom provider requires api_base in config")
+                })?;
+            let model =
+                model.ok_or_else(|| anyhow::anyhow!("Custom provider requires model in config"))?;
+            Box::new(crate::http_provider::HttpProvider::custom(
+                api_key, api_base, model, "custom",
+            ))
         }
         other => {
             // Try as custom OpenAI-compatible with the provider name
             if let Some(api_base) = &config.llm.api_base {
                 let model = model.unwrap_or_else(|| "default".to_string());
-                Box::new(crate::http_provider::HttpProvider::custom(api_key, api_base.clone(), model, other))
+                Box::new(crate::http_provider::HttpProvider::custom(
+                    api_key,
+                    api_base.clone(),
+                    model,
+                    other,
+                ))
             } else {
                 return Err(anyhow::anyhow!(
                     "Unknown provider: '{}'. Supported: openai, groq, gemini, together, openrouter, cerebras, sambanova, copilot, custom",
@@ -192,7 +192,7 @@ pub fn create_provider(config: &reap_core::Config) -> anyhow::Result<Box<dyn LLM
             }
         }
     };
-    
+
     Ok(provider)
 }
 
@@ -204,15 +204,19 @@ fn create_copilot_provider(model: Option<String>) -> anyhow::Result<Box<dyn LLMP
     } else {
         // Load from reap's auth store
         let auth_store = reap_core::AuthStore::load();
-        auth_store.copilot_token().ok_or_else(|| anyhow::anyhow!(
-            "No GitHub Copilot token found.\n\
+        auth_store.copilot_token().ok_or_else(|| {
+            anyhow::anyhow!(
+                "No GitHub Copilot token found.\n\
              Run 'reap auth' to authenticate with GitHub,\n\
              or set GITHUB_COPILOT_TOKEN environment variable."
-        ))?
+            )
+        })?
     };
 
     let auth = crate::copilot::CopilotAuth::from_oauth_token(oauth_token);
-    Ok(Box::new(crate::http_provider::HttpProvider::copilot(auth, model)))
+    Ok(Box::new(crate::http_provider::HttpProvider::copilot(
+        auth, model,
+    )))
 }
 
 /// Try to create a fallback provider when the primary provider hits a daily limit.
@@ -228,14 +232,19 @@ pub fn create_fallback_provider(config: &reap_core::Config) -> Option<Box<dyn LL
             // Check auth store for Copilot token
             let auth_store = reap_core::AuthStore::load();
             let token = auth_store.copilot_token().or_else(|| {
-                std::env::var("GITHUB_COPILOT_TOKEN").ok().map(secrecy::SecretString::from)
+                std::env::var("GITHUB_COPILOT_TOKEN")
+                    .ok()
+                    .map(secrecy::SecretString::from)
             });
 
             match token {
                 Some(oauth_token) => {
                     let auth = crate::copilot::CopilotAuth::from_oauth_token(oauth_token);
                     let provider = crate::http_provider::HttpProvider::copilot(auth, None);
-                    tracing::info!("Copilot fallback provider created (model: {})", provider.model());
+                    tracing::info!(
+                        "Copilot fallback provider created (model: {})",
+                        provider.model()
+                    );
                     Some(Box::new(provider))
                 }
                 None => {
@@ -255,17 +264,31 @@ pub fn create_fallback_provider(config: &reap_core::Config) -> Option<Box<dyn LL
                     let provider: Box<dyn LLMProvider> = match other {
                         "groq" => Box::new(crate::http_provider::HttpProvider::groq(key, None)),
                         "openai" => Box::new(crate::http_provider::HttpProvider::openai(key, None)),
-                        "gemini" | "google" => Box::new(crate::http_provider::HttpProvider::gemini(key, None)),
-                        "together" => Box::new(crate::http_provider::HttpProvider::together(key, None)),
-                        "openrouter" => Box::new(crate::http_provider::HttpProvider::openrouter(key, None)),
-                        "cerebras" => Box::new(crate::http_provider::HttpProvider::cerebras(key, None)),
-                        "sambanova" => Box::new(crate::http_provider::HttpProvider::sambanova(key, None)),
+                        "gemini" | "google" => {
+                            Box::new(crate::http_provider::HttpProvider::gemini(key, None))
+                        }
+                        "together" => {
+                            Box::new(crate::http_provider::HttpProvider::together(key, None))
+                        }
+                        "openrouter" => {
+                            Box::new(crate::http_provider::HttpProvider::openrouter(key, None))
+                        }
+                        "cerebras" => {
+                            Box::new(crate::http_provider::HttpProvider::cerebras(key, None))
+                        }
+                        "sambanova" => {
+                            Box::new(crate::http_provider::HttpProvider::sambanova(key, None))
+                        }
                         _ => {
                             tracing::warn!("Unknown fallback provider: {}", other);
                             return None;
                         }
                     };
-                    tracing::info!("Fallback provider '{}' created (model: {})", other, provider.model());
+                    tracing::info!(
+                        "Fallback provider '{}' created (model: {})",
+                        other,
+                        provider.model()
+                    );
                     Some(provider)
                 }
                 Err(_) => {
@@ -287,7 +310,7 @@ fn get_api_key(provider: &str, config_key: Option<SecretString>) -> anyhow::Resu
     if let Some(key) = config_key {
         return Ok(key);
     }
-    
+
     // Then check provider-specific env var
     let provider_env = match provider.to_lowercase().as_str() {
         "openai" => "OPENAI_API_KEY",
@@ -301,18 +324,18 @@ fn get_api_key(provider: &str, config_key: Option<SecretString>) -> anyhow::Resu
         "copilot" => "GITHUB_COPILOT_TOKEN",
         _ => "",
     };
-    
-    if !provider_env.is_empty() {
-        if let Ok(key) = std::env::var(provider_env) {
-            return Ok(SecretString::from(key));
-        }
+
+    if !provider_env.is_empty()
+        && let Ok(key) = std::env::var(provider_env)
+    {
+        return Ok(SecretString::from(key));
     }
-    
+
     // Finally check generic env var
     if let Ok(key) = std::env::var("REAP_API_KEY") {
         return Ok(SecretString::from(key));
     }
-    
+
     Err(anyhow::anyhow!(
         "No API key found. Set {} or REAP_API_KEY environment variable.\n\
          Free providers available - run 'reap init' for setup help.",

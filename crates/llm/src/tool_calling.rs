@@ -5,11 +5,11 @@
 //! - JSON fallback parsing for providers that don't support native tool calling
 //! - Schema enforcement and self-correction loops
 
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::{
-    tools::{ToolCall, ToolDefinition},
     ChatHistory, LLMProvider, Message, Role,
+    tools::{ToolCall, ToolDefinition},
 };
 
 // ============================================================================
@@ -101,7 +101,7 @@ impl ToolMessage {
             name: Some(name),
         }
     }
-    
+
     /// Create from our Message type
     pub fn from_message(msg: &Message) -> Self {
         Self {
@@ -141,7 +141,7 @@ impl ToolResponse {
             is_final: true,
         }
     }
-    
+
     pub fn with_tools(tool_calls: Vec<ToolCall>) -> Self {
         Self {
             content: None,
@@ -149,7 +149,7 @@ impl ToolResponse {
             is_final: false,
         }
     }
-    
+
     pub fn has_tool_calls(&self) -> bool {
         !self.tool_calls.is_empty()
     }
@@ -187,7 +187,11 @@ pub struct SchemaParseError {
 
 impl std::fmt::Display for SchemaParseError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Schema parse failed after {} attempts: {}", self.attempts, self.message)
+        write!(
+            f,
+            "Schema parse failed after {} attempts: {}",
+            self.attempts, self.message
+        )
     }
 }
 
@@ -206,19 +210,21 @@ where
     let mut attempts = 0;
     let mut last_error = String::new();
     let mut last_response = String::new();
-    
+
     while attempts < config.max_retries {
         attempts += 1;
-        
-        let response = provider.complete(history).await
+
+        let response = provider
+            .complete(history)
+            .await
             .map_err(|e| SchemaParseError {
                 message: e.to_string(),
                 raw_response: String::new(),
                 attempts,
             })?;
-        
+
         last_response = response.content.clone();
-        
+
         // Try to extract JSON from the response
         match extract_and_parse::<T>(&response.content) {
             Ok(parsed) => {
@@ -227,10 +233,10 @@ where
             }
             Err(e) => {
                 last_error = e.clone();
-                
+
                 // Add the failed response and a correction request
                 history.add(response);
-                
+
                 let correction_msg = if config.include_schema_in_error {
                     format!(
                         "Your response could not be parsed. Error: {}\n\n\
@@ -245,12 +251,12 @@ where
                         e
                     )
                 };
-                
+
                 history.add_user(&correction_msg);
             }
         }
     }
-    
+
     Err(SchemaParseError {
         message: last_error,
         raw_response: last_response,
@@ -264,13 +270,17 @@ pub fn extract_and_parse<T: DeserializeOwned>(text: &str) -> Result<T, String> {
     if let Ok(parsed) = serde_json::from_str(text) {
         return Ok(parsed);
     }
-    
+
     // Try to extract from markdown code block
     let json_str = extract_json_block(text);
-    
-    serde_json::from_str(json_str)
-        .map_err(|e| format!("JSON parse error: {} (tried to parse: {}...)", e, 
-            json_str.chars().take(100).collect::<String>()))
+
+    serde_json::from_str(json_str).map_err(|e| {
+        format!(
+            "JSON parse error: {} (tried to parse: {}...)",
+            e,
+            json_str.chars().take(100).collect::<String>()
+        )
+    })
 }
 
 /// Extract JSON from markdown code blocks or find the first JSON object/array
@@ -282,19 +292,20 @@ fn extract_json_block(text: &str) -> &str {
             return text[content_start..content_start + end].trim();
         }
     }
-    
+
     // Try ``` ... ``` blocks
     if let Some(start) = text.find("```") {
         let content_start = start + 3;
         // Skip language identifier if present
-        let content_start = text[content_start..].find('\n')
+        let content_start = text[content_start..]
+            .find('\n')
             .map(|n| content_start + n + 1)
             .unwrap_or(content_start);
         if let Some(end) = text[content_start..].find("```") {
             return text[content_start..content_start + end].trim();
         }
     }
-    
+
     // Try to find first { or [
     if let Some(start) = text.find('{') {
         // Find matching closing brace
@@ -302,13 +313,13 @@ fn extract_json_block(text: &str) -> &str {
             return &text[start..start + end + 1];
         }
     }
-    
-    if let Some(start) = text.find('[') {
-        if let Some(end) = find_matching_brace(&text[start..], '[', ']') {
-            return &text[start..start + end + 1];
-        }
+
+    if let Some(start) = text.find('[')
+        && let Some(end) = find_matching_brace(&text[start..], '[', ']')
+    {
+        return &text[start..start + end + 1];
     }
-    
+
     text.trim()
 }
 
@@ -322,13 +333,13 @@ pub fn find_matching_brace_pub(text: &str, open: char, close: char) -> Option<us
     let mut depth = 0;
     let mut in_string = false;
     let mut escape_next = false;
-    
+
     for (i, c) in text.chars().enumerate() {
         if escape_next {
             escape_next = false;
             continue;
         }
-        
+
         match c {
             '\\' if in_string => escape_next = true,
             '"' => in_string = !in_string,
@@ -342,7 +353,7 @@ pub fn find_matching_brace_pub(text: &str, open: char, close: char) -> Option<us
             _ => {}
         }
     }
-    
+
     None
 }
 
@@ -351,7 +362,7 @@ pub fn find_matching_brace_pub(text: &str, open: char, close: char) -> Option<us
 // ============================================================================
 
 /// Parse tool calls from a text response (for providers without native tool calling)
-/// 
+///
 /// Expects format like:
 /// ```json
 /// {
@@ -360,25 +371,26 @@ pub fn find_matching_brace_pub(text: &str, open: char, close: char) -> Option<us
 ///   ]
 /// }
 /// ```
-/// 
+///
 /// Or just a text response for the final answer.
 pub fn parse_json_tool_calls(text: &str) -> ToolResponse {
     #[derive(Deserialize)]
     struct ToolCallsWrapper {
         tool_calls: Vec<JsonToolCall>,
     }
-    
+
     #[derive(Deserialize)]
     struct JsonToolCall {
         name: String,
         arguments: serde_json::Value,
     }
-    
+
     // Try to parse as tool calls
     let json_block = extract_json_block(text);
-    
+
     if let Ok(wrapper) = serde_json::from_str::<ToolCallsWrapper>(json_block) {
-        let tool_calls: Vec<ToolCall> = wrapper.tool_calls
+        let tool_calls: Vec<ToolCall> = wrapper
+            .tool_calls
             .into_iter()
             .enumerate()
             .map(|(i, tc)| ToolCall {
@@ -387,12 +399,12 @@ pub fn parse_json_tool_calls(text: &str) -> ToolResponse {
                 arguments: tc.arguments,
             })
             .collect();
-        
+
         if !tool_calls.is_empty() {
             return ToolResponse::with_tools(tool_calls);
         }
     }
-    
+
     // Not tool calls, treat as final text response
     ToolResponse::text(text.to_string())
 }
@@ -522,20 +534,20 @@ where
 {
     let value: serde_json::Value = serde::Deserialize::deserialize(deserializer)?;
     match value {
-        serde_json::Value::Array(arr) => {
-            Ok(arr.into_iter().map(|v| match v {
+        serde_json::Value::Array(arr) => Ok(arr
+            .into_iter()
+            .map(|v| match v {
                 serde_json::Value::String(s) => s,
                 other => other.to_string(),
-            }).collect())
-        }
-        serde_json::Value::Object(map) => {
-            Ok(map.into_iter().map(|(k, v)| {
-                match v {
-                    serde_json::Value::String(s) => format!("{}: {}", k, s),
-                    other => format!("{}: {}", k, other),
-                }
-            }).collect())
-        }
+            })
+            .collect()),
+        serde_json::Value::Object(map) => Ok(map
+            .into_iter()
+            .map(|(k, v)| match v {
+                serde_json::Value::String(s) => format!("{}: {}", k, s),
+                other => format!("{}: {}", k, other),
+            })
+            .collect()),
         serde_json::Value::String(s) => Ok(vec![s]),
         serde_json::Value::Null => Ok(Vec::new()),
         other => Ok(vec![other.to_string()]),
@@ -545,26 +557,26 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_extract_json_block() {
         // Direct JSON
         let text = r#"{"foo": "bar"}"#;
         assert_eq!(extract_json_block(text), text);
-        
+
         // Markdown code block
         let text = "Here's the response:\n```json\n{\"foo\": \"bar\"}\n```\nThat's it.";
         assert_eq!(extract_json_block(text), r#"{"foo": "bar"}"#);
-        
+
         // Plain code block
         let text = "```\n{\"foo\": \"bar\"}\n```";
         assert_eq!(extract_json_block(text), r#"{"foo": "bar"}"#);
-        
+
         // Inline JSON with text around it
         let text = "Here is the result: {\"value\": 42} and that's all.";
         assert_eq!(extract_json_block(text), r#"{"value": 42}"#);
     }
-    
+
     #[test]
     fn test_parse_json_tool_calls() {
         let text = r#"```json
@@ -574,13 +586,13 @@ mod tests {
     ]
 }
 ```"#;
-        
+
         let response = parse_json_tool_calls(text);
         assert!(response.has_tool_calls());
         assert_eq!(response.tool_calls.len(), 1);
         assert_eq!(response.tool_calls[0].name, "list_files");
     }
-    
+
     #[test]
     fn test_parse_text_response() {
         let text = "I've analyzed the code and found no issues.";
@@ -589,13 +601,13 @@ mod tests {
         assert!(response.is_final);
         assert_eq!(response.content.unwrap(), text);
     }
-    
+
     #[test]
     fn test_nested_json_extraction() {
         let text = r#"{"outer": {"inner": {"deep": "value"}}}"#;
         let result = extract_json_block(text);
         assert_eq!(result, text);
-        
+
         // With extra text
         let text = "Prefix {\"a\": {\"b\": 1}} suffix";
         let result = extract_json_block(text);

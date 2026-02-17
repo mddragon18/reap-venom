@@ -26,16 +26,16 @@ pub fn normalize_findings(findings: &[Finding], project_root: &Path) -> Vec<Find
             let mut normalized = f.clone();
 
             // Normalize file path to be relative to project root
-            if normalized.file.is_absolute() {
-                if let Ok(rel) = normalized.file.strip_prefix(project_root) {
-                    normalized.file = rel.to_path_buf();
-                }
+            if normalized.file.is_absolute()
+                && let Ok(rel) = normalized.file.strip_prefix(project_root)
+            {
+                normalized.file = rel.to_path_buf();
             }
 
             // Remove leading ./ if present
             let path_str = normalized.file.to_string_lossy();
-            if path_str.starts_with("./") {
-                normalized.file = PathBuf::from(&path_str[2..]);
+            if let Some(stripped) = path_str.strip_prefix("./") {
+                normalized.file = PathBuf::from(stripped);
             }
 
             normalized
@@ -69,7 +69,7 @@ pub fn dedupe_findings(findings: Vec<Finding>) -> Vec<Finding> {
             let mut representative = members.remove(0);
 
             // Boost confidence if multiple tools found the same issue
-            if members.len() > 0 {
+            if !members.is_empty() {
                 let sources: std::collections::HashSet<_> =
                     members.iter().map(|f| source_type(&f.source)).collect();
 

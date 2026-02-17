@@ -138,10 +138,10 @@ impl SolidityParser {
 
         let mut cursor = body.walk();
         for child in body.children(&mut cursor) {
-            if child.kind() == "function_definition" {
-                if let Some(func) = self.extract_function(&child, source) {
-                    functions.push(func);
-                }
+            if child.kind() == "function_definition"
+                && let Some(func) = self.extract_function(&child, source)
+            {
+                functions.push(func);
             }
         }
 
@@ -213,10 +213,10 @@ impl SolidityParser {
         let mut cursor = root.walk();
 
         for child in root.children(&mut cursor) {
-            if child.kind() == "import_directive" {
-                if let Ok(text) = child.utf8_text(source.as_bytes()) {
-                    imports.push(text.to_string());
-                }
+            if child.kind() == "import_directive"
+                && let Ok(text) = child.utf8_text(source.as_bytes())
+            {
+                imports.push(text.to_string());
             }
         }
 

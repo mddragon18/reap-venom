@@ -1,11 +1,11 @@
 //! Mythril symbolic execution integration
 
 use async_trait::async_trait;
-use std::path::{Path, PathBuf};
+use reap_core::{Finding, FindingSource, Severity};
 use serde::{Deserialize, Serialize};
-use reap_core::{Finding, Severity, FindingSource};
+use std::path::{Path, PathBuf};
 
-use crate::runner::{ToolRunner, ToolOutput, run_command, command_exists};
+use crate::runner::{ToolOutput, ToolRunner, command_exists, run_command};
 
 /// Mythril symbolic execution tool
 pub struct Mythril {
@@ -67,17 +67,17 @@ impl Mythril {
         let result: Result<MythrilResult, _> = serde_json::from_str(stdout);
 
         match result {
-            Ok(mythril_result) => {
-                mythril_result.issues
-                    .into_iter()
-                    .map(|issue| self.issue_to_finding(issue))
-                    .collect()
-            }
+            Ok(mythril_result) => mythril_result
+                .issues
+                .into_iter()
+                .map(|issue| self.issue_to_finding(issue))
+                .collect(),
             Err(_) => {
                 // Try parsing as a list of issues directly
                 let issues: Result<Vec<MythrilIssue>, _> = serde_json::from_str(stdout);
                 match issues {
-                    Ok(issues) => issues.into_iter()
+                    Ok(issues) => issues
+                        .into_iter()
                         .map(|i| self.issue_to_finding(i))
                         .collect(),
                     Err(_) => Vec::new(),
@@ -94,7 +94,8 @@ impl Mythril {
             _ => Severity::Informational,
         };
 
-        let file = issue.filename
+        let file = issue
+            .filename
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("unknown"));
 
@@ -106,7 +107,8 @@ impl Mythril {
             severity,
             FindingSource::Mythril { swc },
             file,
-        ).with_confidence(0.8); // Mythril is generally reliable when it reports
+        )
+        .with_confidence(0.8); // Mythril is generally reliable when it reports
 
         if let Some(line) = issue.lineno {
             finding = finding.at_line(line);
@@ -151,7 +153,8 @@ impl ToolRunner for Mythril {
                 &self.max_depth.to_string(),
             ],
             project_path,
-        ).await?;
+        )
+        .await?;
 
         let findings = self.parse_output(&stdout);
 
@@ -177,7 +180,8 @@ impl ToolRunner for Mythril {
                 &self.max_depth.to_string(),
             ],
             parent,
-        ).await?;
+        )
+        .await?;
 
         let findings = self.parse_output(&stdout);
 

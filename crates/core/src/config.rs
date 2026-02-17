@@ -1,14 +1,14 @@
 use directories::ProjectDirs;
 use figment::{
-    providers::{Env, Format, Toml},
     Figment,
+    providers::{Env, Format, Toml},
 };
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// Main configuration for reap-venom
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
 pub struct Config {
     /// LLM provider configuration
     #[serde(default)]
@@ -134,16 +134,6 @@ impl Default for OutputConfig {
     }
 }
 
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            llm: LLMConfig::default(),
-            tools: ToolsConfig::default(),
-            output: OutputConfig::default(),
-        }
-    }
-}
-
 impl Config {
     /// Load configuration from files and environment
     pub fn load() -> crate::Result<Self> {
@@ -194,10 +184,10 @@ fn get_api_key_for_provider(provider: &str) -> Option<SecretString> {
     };
 
     // Try provider-specific env var first
-    if !provider_var.is_empty() {
-        if let Ok(key) = std::env::var(provider_var) {
-            return Some(SecretString::from(key));
-        }
+    if !provider_var.is_empty()
+        && let Ok(key) = std::env::var(provider_var)
+    {
+        return Some(SecretString::from(key));
     }
 
     // Then try generic env var
