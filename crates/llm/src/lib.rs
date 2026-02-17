@@ -1,33 +1,34 @@
 //! reap-llm: LLM provider abstraction for reap-venom
 
-mod provider;
-mod openai;
-mod http_provider;
-pub mod copilot;
-mod message;
 mod agent;
-mod tools;
-mod tool_calling;
-pub mod budget;
 pub mod agent_runner;
+pub mod budget;
+pub mod copilot;
+mod http_provider;
+mod message;
+mod openai;
+mod provider;
+mod tool_calling;
+mod tools;
 
-pub use provider::{LLMProvider, ProviderConfig, create_provider, create_fallback_provider, free_providers, FreeProviderInfo};
+pub use agent::{AgentAction, AgentResult, SecurityAgent};
+pub use agent_runner::{AgentError, AgentOutput, AgentRunner, AgentSpec};
+pub use budget::{BudgetConfig, BudgetExhausted, BudgetManager};
 pub use copilot::oauth_device_flow;
-pub use openai::{OpenAIProvider, OpenAICompatibleProvider};
 pub use http_provider::HttpProvider;
-pub use message::{Message, Role, ChatHistory};
-pub use agent::{SecurityAgent, AgentAction, AgentResult};
-pub use tools::{
-    RepoTools, ToolDefinition, ToolCall, ToolCallResult, ToolError, ToolResult,
-    ListFilesInput, ListFilesOutput, ReadSliceInput, ReadSliceOutput,
-    GrepInput, GrepOutput, GrepMatch, repo_tool_definitions,
+pub use message::{ChatHistory, Message, Role};
+pub use openai::{OpenAICompatibleProvider, OpenAIProvider};
+pub use provider::{
+    FreeProviderInfo, LLMProvider, ProviderConfig, create_fallback_provider, create_provider,
+    free_providers,
 };
 pub use tool_calling::{
-    ToolResponse, ToolMessage, OpenAITool, OpenAIToolCall,
-    SchemaEnforcementConfig, SchemaParseError, parse_with_retry, parse_json_tool_calls,
-    extract_and_parse,
-    TriageOutput, TriagedIssue, DuplicateGroup, VerifierPlan, VerificationStep, PoCOutput,
-    PlannerOutput, VerifierVerdict,
+    DuplicateGroup, OpenAITool, OpenAIToolCall, PlannerOutput, PoCOutput, SchemaEnforcementConfig,
+    SchemaParseError, ToolMessage, ToolResponse, TriageOutput, TriagedIssue, VerificationStep,
+    VerifierPlan, VerifierVerdict, extract_and_parse, parse_json_tool_calls, parse_with_retry,
 };
-pub use budget::{BudgetManager, BudgetConfig, BudgetExhausted};
-pub use agent_runner::{AgentSpec, AgentRunner, AgentOutput, AgentError};
+pub use tools::{
+    GrepInput, GrepMatch, GrepOutput, ListFilesInput, ListFilesOutput, ReadSliceInput,
+    ReadSliceOutput, RepoTools, ToolCall, ToolCallResult, ToolDefinition, ToolError, ToolResult,
+    repo_tool_definitions,
+};

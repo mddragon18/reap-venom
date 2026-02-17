@@ -1,9 +1,9 @@
-pub mod init;
-pub mod scan;
-pub mod chat;
 pub mod analyze;
+pub mod auth;
+pub mod chat;
+pub mod doctor;
+pub mod init;
 pub mod poc;
 pub mod report;
+pub mod scan;
 pub mod tui;
-pub mod doctor;
-pub mod auth;

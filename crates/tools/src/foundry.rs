@@ -1,10 +1,10 @@
 //! Foundry (forge) integration for test execution and PoC verification
 
 use async_trait::async_trait;
-use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
-use crate::runner::{ToolRunner, ToolOutput, run_command, command_exists};
+use crate::runner::{ToolOutput, ToolRunner, command_exists, run_command};
 
 /// Foundry forge runner
 pub struct Foundry {
@@ -27,7 +27,7 @@ pub struct ForgeTestSuite {
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct ForgeTest {
-    pub status: String,  // "Success", "Failure", "Skipped"
+    pub status: String, // "Success", "Failure", "Skipped"
     pub reason: Option<String>,
     pub decoded_logs: Vec<String>,
     pub gas_used: Option<u64>,
@@ -72,29 +72,40 @@ impl Foundry {
     }
 
     /// Run forge test on the project and return a structured summary
-    pub async fn run_tests(&self, project_path: &Path) -> anyhow::Result<(ToolOutput, ForgeRunSummary)> {
+    pub async fn run_tests(
+        &self,
+        project_path: &Path,
+    ) -> anyhow::Result<(ToolOutput, ForgeRunSummary)> {
         let output = self.run(project_path).await?;
         let summary = self.parse_test_output(&output.stdout);
         Ok((output, summary))
     }
 
     /// Run a specific test file
-    pub async fn run_test_file(&self, project_path: &Path, test_file: &str) -> anyhow::Result<(ToolOutput, ForgeRunSummary)> {
+    pub async fn run_test_file(
+        &self,
+        project_path: &Path,
+        test_file: &str,
+    ) -> anyhow::Result<(ToolOutput, ForgeRunSummary)> {
         let (success, stdout, stderr) = run_command(
             self.binary_path.to_str().unwrap_or("forge"),
-            &[
-                "test",
-                "--match-path", test_file,
-                "--json",
-                "-v",
-            ],
+            &["test", "--match-path", test_file, "--json", "-v"],
             project_path,
-        ).await?;
+        )
+        .await?;
 
         let findings = Vec::new(); // Forge tests don't produce findings directly
         let summary = self.parse_test_output(&stdout);
 
-        Ok((ToolOutput { success, stdout, stderr, findings }, summary))
+        Ok((
+            ToolOutput {
+                success,
+                stdout,
+                stderr,
+                findings,
+            },
+            summary,
+        ))
     }
 
     /// Write a PoC test file and run it
@@ -121,7 +132,8 @@ impl Foundry {
             self.binary_path.to_str().unwrap_or("forge"),
             &["build"],
             project_path,
-        ).await?;
+        )
+        .await?;
 
         Ok(ToolOutput {
             success,
@@ -186,7 +198,8 @@ impl ToolRunner for Foundry {
             self.binary_path.to_str().unwrap_or("forge"),
             &["test", "--json", "-v"],
             project_path,
-        ).await?;
+        )
+        .await?;
 
         Ok(ToolOutput {
             success,
@@ -198,15 +211,14 @@ impl ToolRunner for Foundry {
 
     async fn run_file(&self, file_path: &Path) -> anyhow::Result<ToolOutput> {
         let parent = file_path.parent().unwrap_or(Path::new("."));
-        let file_name = file_path.file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("");
+        let file_name = file_path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
         let (success, stdout, stderr) = run_command(
             self.binary_path.to_str().unwrap_or("forge"),
             &["test", "--match-path", file_name, "--json", "-v"],
             parent,
-        ).await?;
+        )
+        .await?;
 
         Ok(ToolOutput {
             success,

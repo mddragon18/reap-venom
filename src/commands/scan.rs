@@ -1,11 +1,12 @@
-use std::path::PathBuf;
 use colored::Colorize;
+use std::path::PathBuf;
 use uuid::Uuid;
 
 use reap_core::{Config, Severity};
 use reap_orchestrator::{Pipeline, PipelineBuilder};
 use reap_store::RunStore;
 
+#[allow(clippy::too_many_arguments)]
 pub async fn run(
     path: PathBuf,
     _tools: Option<Vec<String>>,
@@ -32,7 +33,9 @@ pub async fn run(
         "fast" => Pipeline::fast(),
         "standard" => {
             if no_ai {
-                if !quiet { println!("{}", "Note: --no-ai specified, using fast mode".yellow()); }
+                if !quiet {
+                    println!("{}", "Note: --no-ai specified, using fast mode".yellow());
+                }
                 Pipeline::fast()
             } else {
                 Pipeline::standard()
@@ -40,14 +43,24 @@ pub async fn run(
         }
         "deep" => {
             if no_ai {
-                if !quiet { println!("{}", "Note: --no-ai specified, skipping LLM stages (triage/verify)".yellow()); }
+                if !quiet {
+                    println!(
+                        "{}",
+                        "Note: --no-ai specified, skipping LLM stages (triage/verify)".yellow()
+                    );
+                }
                 Pipeline::fast()
             } else {
                 Pipeline::deep(top)
             }
         }
         _ => {
-            if !quiet { println!("{}", format!("Unknown mode '{}', using fast", mode).yellow()); }
+            if !quiet {
+                println!(
+                    "{}",
+                    format!("Unknown mode '{}', using fast", mode).yellow()
+                );
+            }
             Pipeline::fast()
         }
     };
@@ -59,7 +72,12 @@ pub async fn run(
     // Parse resume run ID if provided
     let resume_run_id = resume.as_ref().and_then(|s| {
         Uuid::parse_str(s).ok().or_else(|| {
-            if !quiet { println!("{}", format!("Invalid run ID '{}', starting new run", s).yellow()); }
+            if !quiet {
+                println!(
+                    "{}",
+                    format!("Invalid run ID '{}', starting new run", s).yellow()
+                );
+            }
             None
         })
     });
@@ -75,7 +93,10 @@ pub async fn run(
             }
             Err(e) => {
                 if !quiet {
-                    println!("{}", format!("Warning: Could not create LLM provider: {}", e).yellow());
+                    println!(
+                        "{}",
+                        format!("Warning: Could not create LLM provider: {}", e).yellow()
+                    );
                     println!("{}", "LLM stages will be skipped.".yellow());
                 }
             }
@@ -94,7 +115,9 @@ pub async fn run(
         println!();
     }
 
-    let run = executor.execute(&pipeline, &path, &config, resume_run_id).await?;
+    let run = executor
+        .execute(&pipeline, &path, &config, resume_run_id)
+        .await?;
 
     // Load results
     let store = RunStore::new(&path);
@@ -136,7 +159,8 @@ pub async fn run(
     println!("{} .reap/runs/{}/", "Artifacts:".cyan(), run.run_id);
 
     // Summary counts
-    println!("\n{} {} findings, {} issues",
+    println!(
+        "\n{} {} findings, {} issues",
         "Summary:".bold(),
         findings.len(),
         issues.len(),
@@ -167,7 +191,8 @@ pub async fn run(
                 _ => issue.status.to_string().normal(),
             };
 
-            println!("\n{}. [{}] {} ({})",
+            println!(
+                "\n{}. [{}] {} ({})",
                 i + 1,
                 severity_colored,
                 issue.title.bold(),
@@ -176,14 +201,27 @@ pub async fn run(
 
             // Show primary location or affected files
             if let Some(ref loc) = issue.primary_location {
-                println!("   {} {}:{}", "Location:".dimmed(), loc.file.display(), loc.line);
+                println!(
+                    "   {} {}:{}",
+                    "Location:".dimmed(),
+                    loc.file.display(),
+                    loc.line
+                );
             } else if !issue.affected_files.is_empty() {
-                let files: Vec<String> = issue.affected_files.iter().map(|f| f.display().to_string()).collect();
+                let files: Vec<String> = issue
+                    .affected_files
+                    .iter()
+                    .map(|f| f.display().to_string())
+                    .collect();
                 println!("   {} {}", "Files:".dimmed(), files.join(", "));
             }
 
             // Confidence
-            println!("   {} {:.0}%", "Confidence:".dimmed(), issue.confidence * 100.0);
+            println!(
+                "   {} {:.0}%",
+                "Confidence:".dimmed(),
+                issue.confidence * 100.0
+            );
 
             // Brief description (truncated)
             let desc = if issue.description.len() > 120 {
@@ -208,21 +246,51 @@ pub async fn run(
     // ── Raw findings summary (compact) ───────────────────────────────
     if !findings.is_empty() {
         // Count by severity for the raw findings
-        let critical = findings.iter().filter(|f| f.severity == Severity::Critical).count();
-        let high = findings.iter().filter(|f| f.severity == Severity::High).count();
-        let medium = findings.iter().filter(|f| f.severity == Severity::Medium).count();
-        let low = findings.iter().filter(|f| f.severity == Severity::Low).count();
-        let info = findings.iter().filter(|f| f.severity == Severity::Informational).count();
-        let gas = findings.iter().filter(|f| f.severity == Severity::Gas).count();
+        let critical = findings
+            .iter()
+            .filter(|f| f.severity == Severity::Critical)
+            .count();
+        let high = findings
+            .iter()
+            .filter(|f| f.severity == Severity::High)
+            .count();
+        let medium = findings
+            .iter()
+            .filter(|f| f.severity == Severity::Medium)
+            .count();
+        let low = findings
+            .iter()
+            .filter(|f| f.severity == Severity::Low)
+            .count();
+        let info = findings
+            .iter()
+            .filter(|f| f.severity == Severity::Informational)
+            .count();
+        let gas = findings
+            .iter()
+            .filter(|f| f.severity == Severity::Gas)
+            .count();
 
         println!("\n{} ({} total)", "RAW FINDINGS:".bold(), findings.len());
         let mut parts = Vec::new();
-        if critical > 0 { parts.push(format!("{} critical", critical)); }
-        if high > 0 { parts.push(format!("{} high", high)); }
-        if medium > 0 { parts.push(format!("{} medium", medium)); }
-        if low > 0 { parts.push(format!("{} low", low)); }
-        if info > 0 { parts.push(format!("{} info", info)); }
-        if gas > 0 { parts.push(format!("{} gas", gas)); }
+        if critical > 0 {
+            parts.push(format!("{} critical", critical));
+        }
+        if high > 0 {
+            parts.push(format!("{} high", high));
+        }
+        if medium > 0 {
+            parts.push(format!("{} medium", medium));
+        }
+        if low > 0 {
+            parts.push(format!("{} low", low));
+        }
+        if info > 0 {
+            parts.push(format!("{} info", info));
+        }
+        if gas > 0 {
+            parts.push(format!("{} gas", gas));
+        }
         println!("  {}", parts.join(", "));
     }
 
@@ -236,14 +304,30 @@ pub async fn run(
             reap_store::StageStatus::Running => "...".cyan(),
             reap_store::StageStatus::Pending => "-".dimmed(),
         };
-        let duration = stage.duration_ms.map(|d| format!("{}ms", d)).unwrap_or_default();
-        println!("  {} {:20} {}", status, stage.stage.as_str(), duration.dimmed());
+        let duration = stage
+            .duration_ms
+            .map(|d| format!("{}ms", d))
+            .unwrap_or_default();
+        println!(
+            "  {} {:20} {}",
+            status,
+            stage.stage.as_str(),
+            duration.dimmed()
+        );
     }
 
     // Report paths
     println!("\n{}", "REPORTS:".bold());
-    println!("  {} .reap/runs/{}/stages/generate_report/report.md", "Markdown:".dimmed(), run.run_id);
-    println!("  {} .reap/runs/{}/stages/generate_report/report.json", "JSON:".dimmed(), run.run_id);
+    println!(
+        "  {} .reap/runs/{}/stages/generate_report/report.md",
+        "Markdown:".dimmed(),
+        run.run_id
+    );
+    println!(
+        "  {} .reap/runs/{}/stages/generate_report/report.json",
+        "JSON:".dimmed(),
+        run.run_id
+    );
 
     // Generate standalone report if --report flag
     if report {
@@ -255,9 +339,22 @@ pub async fn run(
 
     // Hint for next steps
     println!("\n{}", "NEXT STEPS:".bold());
-    println!("  {} reap report {}  - Generate standalone report", "$".dimmed(), path.display());
-    println!("  {} reap scan {} --mode deep  - Run with verification", "$".dimmed(), path.display());
-    println!("  {} reap scan {} --resume {}  - Resume this run", "$".dimmed(), path.display(), run.run_id);
+    println!(
+        "  {} reap report {}  - Generate standalone report",
+        "$".dimmed(),
+        path.display()
+    );
+    println!(
+        "  {} reap scan {} --mode deep  - Run with verification",
+        "$".dimmed(),
+        path.display()
+    );
+    println!(
+        "  {} reap scan {} --resume {}  - Resume this run",
+        "$".dimmed(),
+        path.display(),
+        run.run_id
+    );
 
     Ok(())
 }

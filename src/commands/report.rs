@@ -1,8 +1,8 @@
-use std::path::PathBuf;
-use std::io::Write;
 use colored::Colorize;
-use reap_core::{Config, Project, Finding, Severity};
-use reap_store::{RunStore, Issue};
+use reap_core::{Config, Finding, Project, Severity};
+use reap_store::{Issue, RunStore};
+use std::io::Write;
+use std::path::PathBuf;
 
 pub async fn run(
     path: PathBuf,
@@ -26,17 +26,23 @@ pub async fn run(
             (findings, issues)
         }
         None => {
-            println!("{}", "No scan results found. Run `reap scan` first.".yellow());
+            println!(
+                "{}",
+                "No scan results found. Run `reap scan` first.".yellow()
+            );
             return Ok(());
         }
     };
 
     let output_path = output.unwrap_or_else(|| {
-        path.join(format!("reap-report.{}", match format.as_str() {
-            "json" => "json",
-            "html" => "html",
-            _ => "md",
-        }))
+        path.join(format!(
+            "reap-report.{}",
+            match format.as_str() {
+                "json" => "json",
+                "html" => "html",
+                _ => "md",
+            }
+        ))
     });
 
     match format.as_str() {
@@ -73,7 +79,11 @@ pub fn generate_markdown(
     writeln!(file)?;
     writeln!(file, "**Project:** {}", project.name)?;
     writeln!(file, "**Type:** {}", project.project_type)?;
-    writeln!(file, "**Date:** {}", chrono::Local::now().format("%Y-%m-%d"))?;
+    writeln!(
+        file,
+        "**Date:** {}",
+        chrono::Local::now().format("%Y-%m-%d")
+    )?;
     writeln!(file, "**Tool:** reap-venom v0.1.0")?;
     writeln!(file)?;
 
@@ -86,12 +96,48 @@ pub fn generate_markdown(
     writeln!(file, "| Issues (triaged) | {} |", issues.len())?;
 
     let sev_counts: Vec<(&str, usize)> = vec![
-        ("Critical", issues.iter().filter(|i| i.severity == Severity::Critical).count()),
-        ("High", issues.iter().filter(|i| i.severity == Severity::High).count()),
-        ("Medium", issues.iter().filter(|i| i.severity == Severity::Medium).count()),
-        ("Low", issues.iter().filter(|i| i.severity == Severity::Low).count()),
-        ("Informational", issues.iter().filter(|i| i.severity == Severity::Informational).count()),
-        ("Gas", issues.iter().filter(|i| i.severity == Severity::Gas).count()),
+        (
+            "Critical",
+            issues
+                .iter()
+                .filter(|i| i.severity == Severity::Critical)
+                .count(),
+        ),
+        (
+            "High",
+            issues
+                .iter()
+                .filter(|i| i.severity == Severity::High)
+                .count(),
+        ),
+        (
+            "Medium",
+            issues
+                .iter()
+                .filter(|i| i.severity == Severity::Medium)
+                .count(),
+        ),
+        (
+            "Low",
+            issues
+                .iter()
+                .filter(|i| i.severity == Severity::Low)
+                .count(),
+        ),
+        (
+            "Informational",
+            issues
+                .iter()
+                .filter(|i| i.severity == Severity::Informational)
+                .count(),
+        ),
+        (
+            "Gas",
+            issues
+                .iter()
+                .filter(|i| i.severity == Severity::Gas)
+                .count(),
+        ),
     ];
     for (label, count) in &sev_counts {
         if *count > 0 {
@@ -109,7 +155,14 @@ pub fn generate_markdown(
         sorted.sort_by(|a, b| a.severity.cmp(&b.severity));
 
         for (i, issue) in sorted.iter().enumerate() {
-            writeln!(file, "### {}. [{}] {} ({})", i + 1, issue.severity, issue.title, issue.status)?;
+            writeln!(
+                file,
+                "### {}. [{}] {} ({})",
+                i + 1,
+                issue.severity,
+                issue.title,
+                issue.status
+            )?;
             writeln!(file)?;
             writeln!(file, "**Confidence:** {:.0}%", issue.confidence * 100.0)?;
             writeln!(file)?;
@@ -139,23 +192,34 @@ pub fn generate_markdown(
                 writeln!(file, "**Evidence:**")?;
                 for ev in &issue.evidence {
                     let desc = ev.description.as_deref().unwrap_or("(no description)");
-                    writeln!(file, "- [{}] {} (artifact: `{}`)", ev.kind.as_str(), desc, ev.artifact_ref.path.display())?;
+                    writeln!(
+                        file,
+                        "- [{}] {} (artifact: `{}`)",
+                        ev.kind.as_str(),
+                        desc,
+                        ev.artifact_ref.path.display()
+                    )?;
                 }
                 writeln!(file)?;
             }
 
             // Related findings cross-reference
             if !issue.related_findings.is_empty() {
-                let related_details: Vec<String> = issue.related_findings.iter().filter_map(|fid| {
-                    findings.iter().find(|f| f.id == *fid).map(|f| {
-                        format!("`{}` ({}, {}:{})",
-                            f.title.chars().take(40).collect::<String>(),
-                            f.source,
-                            f.file.display(),
-                            f.line.map(|l| l.to_string()).unwrap_or_else(|| "?".into()),
-                        )
+                let related_details: Vec<String> = issue
+                    .related_findings
+                    .iter()
+                    .filter_map(|fid| {
+                        findings.iter().find(|f| f.id == *fid).map(|f| {
+                            format!(
+                                "`{}` ({}, {}:{})",
+                                f.title.chars().take(40).collect::<String>(),
+                                f.source,
+                                f.file.display(),
+                                f.line.map(|l| l.to_string()).unwrap_or_else(|| "?".into()),
+                            )
+                        })
                     })
-                }).collect();
+                    .collect();
 
                 if !related_details.is_empty() {
                     writeln!(file, "**Related findings:**")?;
@@ -187,12 +251,16 @@ pub fn generate_markdown(
         writeln!(file, "|---|----------|-------|------|--------|")?;
 
         for (i, f) in findings.iter().take(100).enumerate() {
-            writeln!(file, "| {} | {} | {} | `{}:{}` | {} |",
+            writeln!(
+                file,
+                "| {} | {} | {} | `{}:{}` | {} |",
                 i + 1,
                 f.severity,
                 f.title.chars().take(60).collect::<String>(),
                 f.file.display(),
-                f.line.map(|l| l.to_string()).unwrap_or_else(|| "?".to_string()),
+                f.line
+                    .map(|l| l.to_string())
+                    .unwrap_or_else(|| "?".to_string()),
                 f.source,
             )?;
         }

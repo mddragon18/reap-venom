@@ -393,7 +393,7 @@ impl RepoTools {
                     call.id.clone(),
                     call.name.clone(),
                     ToolError::invalid_args(format!("Invalid arguments: {}", e)),
-                )
+                );
             }
         };
 
@@ -415,7 +415,7 @@ impl RepoTools {
                     call.id.clone(),
                     call.name.clone(),
                     ToolError::invalid_args(format!("Invalid arguments: {}", e)),
-                )
+                );
             }
         };
 
@@ -437,7 +437,7 @@ impl RepoTools {
                     call.id.clone(),
                     call.name.clone(),
                     ToolError::invalid_args(format!("Invalid arguments: {}", e)),
-                )
+                );
             }
         };
 

@@ -14,8 +14,14 @@ pub async fn run() -> anyhow::Result<()> {
     println!("{}", "  Authentication Setup".cyan().bold());
     println!("{}", "  ====================".cyan());
     println!();
-    println!("  {} — Paste an API key for any provider (Groq, OpenAI, etc.)", "1. API Key".green());
-    println!("  {} — Login with GitHub (for Copilot fallback)", "2. GitHub".green());
+    println!(
+        "  {} — Paste an API key for any provider (Groq, OpenAI, etc.)",
+        "1. API Key".green()
+    );
+    println!(
+        "  {} — Login with GitHub (for Copilot fallback)",
+        "2. GitHub".green()
+    );
     println!("  {} — Show stored credentials", "3. Status".yellow());
     println!("  {} — Remove stored credentials", "4. Logout".red());
     println!();
@@ -30,7 +36,11 @@ pub async fn run() -> anyhow::Result<()> {
         "2" => github_flow().await,
         "3" => status_flow(),
         "4" => logout_flow(),
-        "" | _ => {
+        "" => {
+            println!("  No selection made. Run 'reap auth' again.");
+            Ok(())
+        }
+        _ => {
             println!("  No selection made. Run 'reap auth' again.");
             Ok(())
         }
@@ -83,15 +93,15 @@ async fn api_key_flow() -> anyhow::Result<()> {
 
     // Auto-detect provider from key prefix if possible
     let detected = detect_provider_from_key(api_key);
-    if let Some(detected) = &detected {
-        if *detected != provider {
-            println!(
-                "  {} Key prefix suggests '{}', but you selected '{}'.",
-                "Note:".yellow(),
-                detected,
-                provider
-            );
-        }
+    if let Some(detected) = &detected
+        && *detected != provider
+    {
+        println!(
+            "  {} Key prefix suggests '{}', but you selected '{}'.",
+            "Note:".yellow(),
+            detected,
+            provider
+        );
     }
 
     // Save to auth store
@@ -137,7 +147,10 @@ async fn github_flow() -> anyhow::Result<()> {
     println!();
     println!(
         "  Config file: {}",
-        reap_core::Config::config_path().display().to_string().dimmed()
+        reap_core::Config::config_path()
+            .display()
+            .to_string()
+            .dimmed()
     );
     println!();
 
@@ -165,10 +178,7 @@ fn status_flow() -> anyhow::Result<()> {
             } else {
                 "empty"
             };
-            let created = entry
-                .created_at
-                .as_deref()
-                .unwrap_or("unknown");
+            let created = entry.created_at.as_deref().unwrap_or("unknown");
             println!(
                 "    {} — {} (stored {})",
                 provider.green(),

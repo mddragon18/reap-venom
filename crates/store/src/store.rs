@@ -70,7 +70,10 @@ impl RunStore {
         // Create .gitignore to exclude large artifacts
         let gitignore = self.reap_dir.join(".gitignore");
         if !gitignore.exists() {
-            fs::write(&gitignore, "# Ignore large artifacts\nruns/*/stages/*/stdout.txt\nruns/*/stages/*/stderr.txt\n")?;
+            fs::write(
+                &gitignore,
+                "# Ignore large artifacts\nruns/*/stages/*/stdout.txt\nruns/*/stages/*/stderr.txt\n",
+            )?;
         }
 
         Ok(())
@@ -238,12 +241,11 @@ impl RunStore {
         let mut runs = Vec::new();
         for entry in fs::read_dir(runs_dir)? {
             let entry = entry?;
-            if entry.file_type()?.is_dir() {
-                if let Some(name) = entry.file_name().to_str() {
-                    if let Ok(id) = Uuid::parse_str(name) {
-                        runs.push(id);
-                    }
-                }
+            if entry.file_type()?.is_dir()
+                && let Some(name) = entry.file_name().to_str()
+                && let Ok(id) = Uuid::parse_str(name)
+            {
+                runs.push(id);
             }
         }
 

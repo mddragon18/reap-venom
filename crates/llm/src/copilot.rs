@@ -84,10 +84,10 @@ impl CopilotAuth {
         // Fast path: check if cached token is still valid
         {
             let guard = self.session.read().await;
-            if let Some(ref session) = *guard {
-                if !session.is_expired() {
-                    return Ok(session.token.clone());
-                }
+            if let Some(ref session) = *guard
+                && !session.is_expired()
+            {
+                return Ok(session.token.clone());
             }
         }
 
@@ -112,7 +112,10 @@ impl CopilotAuth {
         let resp = self
             .client
             .get("https://api.github.com/copilot_internal/v2/token")
-            .header("Authorization", format!("Token {}", self.oauth_token.expose_secret()))
+            .header(
+                "Authorization",
+                format!("Token {}", self.oauth_token.expose_secret()),
+            )
             .header("User-Agent", EDITOR_VERSION)
             .send()
             .await
@@ -165,10 +168,7 @@ pub async fn oauth_device_flow() -> Result<SecretString> {
     let resp = client
         .post("https://github.com/login/device/code")
         .header("Accept", "application/json")
-        .form(&[
-            ("client_id", COPILOT_CLIENT_ID),
-            ("scope", ""),
-        ])
+        .form(&[("client_id", COPILOT_CLIENT_ID), ("scope", "")])
         .send()
         .await
         .context("Failed to request device code from GitHub")?;
@@ -248,7 +248,10 @@ pub async fn oauth_device_flow() -> Result<SecretString> {
 pub fn copilot_headers() -> Vec<(&'static str, String)> {
     vec![
         ("Editor-Version", EDITOR_VERSION.to_string()),
-        ("Editor-Plugin-Version", format!("reap-venom/{}", env!("CARGO_PKG_VERSION"))),
+        (
+            "Editor-Plugin-Version",
+            format!("reap-venom/{}", env!("CARGO_PKG_VERSION")),
+        ),
         ("Copilot-Integration-Id", INTEGRATION_ID.to_string()),
         ("x-github-api-version", "2025-10-01".to_string()),
     ]

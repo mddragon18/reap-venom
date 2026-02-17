@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Represents a detected project
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -97,7 +97,7 @@ pub enum StateMutability {
 
 impl Project {
     /// Detect project type from a directory
-    pub fn detect(path: &PathBuf) -> crate::Result<Self> {
+    pub fn detect(path: &Path) -> crate::Result<Self> {
         let project_type = Self::detect_type(path);
         let name = path
             .file_name()
@@ -115,11 +115,11 @@ impl Project {
                 vec![path.join("test"), path.join("tests")],
             ),
             ProjectType::Truffle => (vec![path.join("contracts")], vec![path.join("test")]),
-            _ => (vec![path.clone()], vec![]),
+            _ => (vec![path.to_path_buf()], vec![]),
         };
 
         Ok(Self {
-            root: path.clone(),
+            root: path.to_path_buf(),
             project_type,
             name,
             contracts: Vec::new(), // Populated by parser
@@ -128,7 +128,7 @@ impl Project {
         })
     }
 
-    fn detect_type(path: &PathBuf) -> ProjectType {
+    fn detect_type(path: &Path) -> ProjectType {
         if path.join("foundry.toml").exists() {
             ProjectType::Foundry
         } else if path.join("hardhat.config.js").exists() || path.join("hardhat.config.ts").exists()

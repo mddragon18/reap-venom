@@ -1,7 +1,7 @@
-use serde::{Deserialize, Serialize};
 use reap_core::Finding;
+use serde::{Deserialize, Serialize};
 
-use crate::{LLMProvider, ChatHistory};
+use crate::{ChatHistory, LLMProvider};
 
 /// Security-focused AI agent that can analyze and explain findings
 pub struct SecurityAgent {
@@ -57,19 +57,19 @@ impl SecurityAgent {
             history: ChatHistory::with_system(SYSTEM_PROMPT),
         }
     }
-    
+
     /// Send a message and get a response
     pub async fn chat(&mut self, input: &str) -> anyhow::Result<String> {
         self.history.add_user(input);
-        
+
         let response = self.provider.complete(&self.history).await?;
         let content = response.content.clone();
-        
+
         self.history.add(response);
-        
+
         Ok(content)
     }
-    
+
     /// Explain a finding in detail
     pub async fn explain_finding(&mut self, finding: &Finding) -> anyhow::Result<String> {
         let prompt = format!(
@@ -99,16 +99,23 @@ Please explain:
             finding.severity,
             finding.source,
             finding.file.display(),
-            finding.line.map(|l| l.to_string()).unwrap_or_else(|| "N/A".to_string()),
+            finding
+                .line
+                .map(|l| l.to_string())
+                .unwrap_or_else(|| "N/A".to_string()),
             finding.description,
             finding.snippet.as_deref().unwrap_or("(no code snippet)"),
         );
-        
+
         self.chat(&prompt).await
     }
-    
+
     /// Generate a Foundry PoC test for a finding
-    pub async fn generate_poc(&mut self, finding: &Finding, contract_code: &str) -> anyhow::Result<String> {
+    pub async fn generate_poc(
+        &mut self,
+        finding: &Finding,
+        contract_code: &str,
+    ) -> anyhow::Result<String> {
         let prompt = format!(
             r#"Generate a Foundry test case to prove this vulnerability:
 
@@ -140,15 +147,15 @@ Output only the Solidity test code.
             finding.snippet.as_deref().unwrap_or("(see contract)"),
             contract_code,
         );
-        
+
         self.chat(&prompt).await
     }
-    
+
     /// Reset conversation history
     pub fn reset(&mut self) {
         self.history = ChatHistory::with_system(SYSTEM_PROMPT);
     }
-    
+
     /// Get conversation length
     pub fn history_len(&self) -> usize {
         self.history.len()

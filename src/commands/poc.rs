@@ -1,6 +1,6 @@
-use std::path::PathBuf;
 use colored::Colorize;
 use reap_core::Config;
+use std::path::PathBuf;
 
 pub async fn run(
     _finding: String,
@@ -15,7 +15,10 @@ pub async fn run(
     println!("  - Generate a Foundry test case that proves the vulnerability");
     println!();
     println!("For now, use 'reap chat' and ask:");
-    println!("  {}", "\"Generate a PoC test for the reentrancy in Vault.sol\"".cyan());
-    
+    println!(
+        "  {}",
+        "\"Generate a PoC test for the reentrancy in Vault.sol\"".cyan()
+    );
+
     Ok(())
 }
